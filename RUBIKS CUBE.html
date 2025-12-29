@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Rubik's Cube</title>
+    <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+    <style>
+      #rubiks-menu {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        z-index: 10;
+        background: rgba(121, 121, 121, 0.562);
+        padding: 12px;
+        border-radius:8px;
+        font-family: sans-serif;
+        border: 2px solid rgba(3, 2, 2, 0.849);
+      }
+      #rubiks-menu button { 
+        margin: 2px 4px; 
+        padding: 6px 12px; 
+        border-radius: 5px; 
+        border: 1px solid rgba(3, 2, 2, 0.849);
+        background: #070a13b0; 
+        color: white; 
+        font-weight: bold; 
+        cursor: pointer;}
+      #rubiks-menu button:hover { background: #373c4bb9;}
+      .rs-base {
+        left: auto;  
+        right: 20px; 
+        top: 20px;   
+        z-index: 1000; 
+      }
+    </style>
+  </head>
+  <body>
+    <div id="rubiks-menu">
+      <b>Rubik's Controls</b><br><br>
+      <button onclick="rotateSlice('U')">U (Top)</button>
+      <button onclick="rotateSlice('D')">D (Bottom)</button><br>
+      <button onclick="rotateSlice('L')">L (Left)</button>
+      <button onclick="rotateSlice('R')">R (Right)</button><br>
+      <button onclick="rotateSlice('F')">F (Front)</button>
+      <button onclick="rotateSlice('B')">B (Back)</button>
+    </div>
+    <a-scene stats>
+      <a-assets>
+        <a-asset-item id="my-tinkercad-object1" src="star.glb"></a-asset-item>
+        <a-asset-item id="my-tinkercad-object2" src="circle.glb"></a-asset-item>
+        <a-asset-item id="my-name-model" src="Name.glb"></a-asset-item>
+        <img id="skyTexture" src="qwantani_night_puresky.jpg" crossorigin="anonymous"/>
+        <a-asset-item id="cube-model" src="https://kostasgian21.github.io/computer_graphics/rubiks_cube_standard_solid_v3.glb"></a-asset-item>
+      </a-assets>
+      <a-sky src="#skyTexture"></a-sky>
+      <a-entity light="type: directional; intensity: 6.2; color:#fff" position="4 4 2"></a-entity>
+      <a-entity light="type: directional; intensity: 6.2; color:#fff" position="-4 0 0"></a-entity>
+      <a-entity light="type: directional; intensity: 6.2; color:#fff" position="0 0 -4"></a-entity>
+      <a-entity light="type: ambient; intensity: 7; color: #fff"></a-entity>
+      <a-entity camera look-controls wasd-controls position="7 6 6"></a-entity>
+      <a-entity id="cube-cluster"></a-entity>
+      <a-entity gltf-model="#my-name-model" position="12 4 -4" scale="20 20 20"></a-entity>
+      <a-plane position="0 0 -4" rotation="-90 0 0" width="30" height="30" color="#0F4D0F"></a-plane>
+      <a-entity gltf-model="#my-tinkercad-object1" position="-8 0 -4" scale="60 60 60"></a-entity>
+      <a-entity position="6 3 -5" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear">
+        <a-entity gltf-model="#my-tinkercad-object2" position="0 0 -1" scale="40 40 40"></a-entity>
+      </a-entity>
+    </a-scene>
+    <script>
+      // Cube parameters
+      const positions = [-1, 0, 1];
+      const layersY = [1, 2, 3];
+      const layersZ = [-2, -3, -4];
+      const cubeSize = 0.98;
+      const model = '#cube-model';
+      const cluster = document.getElementById('cube-cluster');
+      
+      // Create Pivot 
+      let pivot = document.createElement('a-entity');
+      pivot.setAttribute('id', 'rotation-pivot');
+      pivot.setAttribute('position', "0 2 -3");
+      cluster.appendChild(pivot);
+
+      // Create all cubelets 
+      let isMoving = false;
+      let cubelets = [];
+      for (let y of layersY) {
+        for (let x of positions) {
+          for (let z of layersZ) {
+            let cubelet = document.createElement('a-entity');
+            cubelet.setAttribute('gltf-model', model);
+            cubelet.setAttribute('position', `${x} ${y} ${z}`);
+            cubelet.setAttribute('scale', `${cubeSize} ${cubeSize} ${cubeSize}`);
+            cluster.appendChild(cubelet);
+            cubelets.push(cubelet);
+          }
+        }
+      }
+
+      // Rotations
+      function rotateSlice(move) {
+        if (isMoving) return;
+
+        let CubesRot = [];
+        let axis = '';
+        let angle = 0;
+
+        if (move === 'U') {
+          axis = 'y';
+          angle = -90;
+          for (let i = 0; i < cubelets.length; i++) {
+            if (Math.round(cubelets[i].object3D.position.y) === 3) {
+              CubesRot.push(cubelets[i]);
+            }
+          }
+        } 
+        else if (move === 'D') {
+          axis = 'y';
+          angle = 90;
+          for (let i = 0; i < cubelets.length; i++) {
+            if (Math.round(cubelets[i].object3D.position.y) === 1) {
+              CubesRot.push(cubelets[i]);
+            }
+          }
+        } 
+        else if (move === 'L') {
+          axis = 'x';
+          angle = 90;
+          for (let i = 0; i < cubelets.length; i++) {
+            if (Math.round(cubelets[i].object3D.position.x) === -1) {
+              CubesRot.push(cubelets[i]);
+            }
+          }
+        } 
+        else if (move === 'R') {
+          axis = 'x';
+          angle = -90;
+          for (let i = 0; i < cubelets.length; i++) {
+            if (Math.round(cubelets[i].object3D.position.x) === 1) {
+              CubesRot.push(cubelets[i]);
+            }
+          }
+        } 
+        else if (move === 'F') {
+          axis = 'z';
+          angle = -90;
+          for (let i = 0; i < cubelets.length; i++) {
+            if (Math.round(cubelets[i].object3D.position.z) === -2) {
+              CubesRot.push(cubelets[i]);
+            }
+          }
+        } 
+        else if (move === 'B') {
+          axis = 'z';
+          angle = 90;
+          for (let i = 0; i < cubelets.length; i++) {
+            if (Math.round(cubelets[i].object3D.position.z) === -4) {
+              CubesRot.push(cubelets[i]);
+            }
+          }
+        }
+
+        isMoving = true;
+
+        // Parent to Pivot 
+        for (let i = 0; i < CubesRot.length; i++) {
+          pivot.object3D.attach(CubesRot[i].object3D);
+        }
+
+        let rad = angle * Math.PI / 180;
+        let animData = { value: 0 };
+
+        // Animation
+        AFRAME.ANIME({
+          targets: animData,
+          value: rad,
+          duration: 400,
+          easing: 'easeInOutQuad',
+          update: function() {
+            pivot.object3D.rotation[axis] = animData.value;
+            pivot.object3D.updateMatrixWorld();
+          },
+          complete: function() {
+            // Parent back to Cluster 
+            for (let i = 0; i < CubesRot.length; i++) {
+              cluster.object3D.attach(CubesRot[i].object3D);
+            }
+
+            // Reset Pivot
+            pivot.object3D.rotation.set(0, 0, 0);
+            pivot.object3D.updateMatrixWorld();
+
+            isMoving = false;
+          }
+        });
+      }
+
+      window.rotateSlice = rotateSlice;
+    </script>
+  </body>
+</html>
